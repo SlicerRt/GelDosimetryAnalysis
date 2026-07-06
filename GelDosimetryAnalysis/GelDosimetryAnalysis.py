@@ -295,6 +295,7 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     self.step1_AssignDataLabel = qt.QLabel("Load and assign all DICOM data involved in the workflow.\nNote: If this selection is changed later then all the following steps need to be performed again")
     self.step1_AssignDataLabel.wordWrap = True
     self.step1_1_dicomLayout.addRow(self.step1_AssignDataLabel)
+
     # Planning volume node selector
     self.planningSelector = slicer.qMRMLNodeComboBox()
     self.planningSelector.nodeTypes = ["vtkMRMLScalarVolumeNode"]
@@ -525,12 +526,12 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     
     # Parameter controls
     # Gradient Anisotropic Diffusion parameters
-    self.step1_2_1_1_gradientIterationsSpinBox = qt.QSpinBox() # whole numbers only
+    self.step1_2_1_1_gradientIterationsSpinBox = qt.QSpinBox() 
     self.step1_2_1_1_gradientIterationsSpinBox.setRange(1, 50)
     self.step1_2_1_1_gradientIterationsSpinBox.setValue(30)
     self.step1_2_1_1_gradientIterationsSpinBox.setToolTip("Number of iterations")
 
-    self.step1_2_1_1_gradientTimeStepSpinBox = qt.QDoubleSpinBox() # decimal numbers
+    self.step1_2_1_1_gradientTimeStepSpinBox = qt.QDoubleSpinBox() 
     self.step1_2_1_1_gradientTimeStepSpinBox.setRange(0.001, 0.5)
     self.step1_2_1_1_gradientTimeStepSpinBox.setSingleStep(0.001)
     self.step1_2_1_1_gradientTimeStepSpinBox.setValue(0.02)
@@ -812,7 +813,7 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     self.step1_2_2_1_gradientTimeStepSpinBox = qt.QDoubleSpinBox()
     self.step1_2_2_1_gradientTimeStepSpinBox.setRange(0.001, 0.5)
     self.step1_2_2_1_gradientTimeStepSpinBox.setSingleStep(0.001)
-    self.step1_2_2_1_gradientTimeStepSpinBox.setValue(0.0625)
+    self.step1_2_2_1_gradientTimeStepSpinBox.setValue(0.02)
     self.step1_2_2_1_gradientTimeStepSpinBox.setToolTip("Time step")
 
     self.step1_2_2_1_gradientConductanceSpinBox = qt.QDoubleSpinBox()
@@ -939,7 +940,7 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     self.step1_2_1_1_useGRECheckBox.connect('toggled(bool)', self.onUseGREToggled)
     self.step1_2_1_1_applyTransformToR1Button.connect('clicked()', self.onApplyTransformToR1)
     self.step1_2_1_1_step3_denoisingButton.connect('contentsCollapsed(bool)', lambda collapsed: self.onFilterTypeChanged(self.step1_2_1_1_filterTypeComboBox.currentIndex) if not collapsed else None)
-    self.step1_2_1_1_filterTypeComboBox.connect('currentIndexChanged(int)', self.onFilterTypeChanged) # Show parameters for that selected filter
+    self.step1_2_1_1_filterTypeComboBox.connect('currentIndexChanged(int)', self.onFilterTypeChanged) 
     self.step1_2_1_1_applyDenoisingButton.connect('clicked()', self.onApplyDenoising)
     self.step1_2_1_1_computeDeltaRButton.connect('clicked()', self.onComputeDeltaR)
     self.step1_2_2_1_registerButton.connect('clicked()', self.onCalibrationRegisterPrePost)
@@ -992,9 +993,8 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     # Add empty row
     self.step2_1_planningToIGRTRegistrationLayout.addWidget(qt.QLabel(' '))
 
-    #
+    
     # Automatic IGRT volume to planning volume registration
-    #
     self.step2_1_planningToIGRTRegistrationFrame = qt.QFrame(self.step2_1_planningToIGRTRegistrationCollapsibleButton)
     self.step2_1_planningToIGRTRegistrationFrameLayout = qt.QFormLayout(self.step2_1_planningToIGRTRegistrationFrame)
     self.step2_1_planningToIGRTRegistrationFrameLayout.setContentsMargins(0,0,0,0)
@@ -1036,9 +1036,7 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
 
     self.step2_1_planningToIGRTRegistrationLayout.addWidget(self.step2_1_planningToIGRTRegistrationFrame)
 
-    #
     # Landmark IGRT volume to planning volume registration
-    #
     self.step2_1_landmarkPlanningToIGRTRegistrationFrame = qt.QFrame(self.step2_1_planningToIGRTRegistrationCollapsibleButton)
     self.step2_1_landmarkPlanningToIGRTRegistrationFrameLayout = qt.QFormLayout(self.step2_1_landmarkPlanningToIGRTRegistrationFrame)
     self.step2_1_landmarkPlanningToIGRTRegistrationFrameLayout.setContentsMargins(0,0,0,0)
@@ -2208,9 +2206,9 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     fiducialSourceVolume = self.step2_2_2_backgroundVolumeSelector.currentNode()
     if fiducialSourceVolume is None:
       if self.step1_2_1_1_useGRECheckBox.isChecked():
-        fiducialSourceVolume = self.step1_2_1_postScanSelector.currentNode()
-      else:
         fiducialSourceVolume = self.step1_2_1_1_r1PostSelector.currentNode() or self.step1_2_1_postScanSelector.currentNode()
+      else:
+        fiducialSourceVolume = self.step1_2_1_postScanSelector.currentNode()
 
     if fiducialSourceVolume is not None:
       fiducialSourceVolume.SetAndObserveTransformNodeID(igrtToMeasuredTransformNode.GetID())
@@ -2355,6 +2353,11 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     self.calibrationCurveChart = vtk.vtkChartXY()
     self.calibrationCurveChartView.GetScene().AddItem(self.calibrationCurveChart)
 
+    renderWindow = self.calibrationCurveChartView.GetRenderWindow()
+    renderWindow.SetSize(800, 550)
+    renderWindow.SetMultiSamples(0)
+    self.calibrationCurveChartRenderWindow = renderWindow
+
   #------------------------------------------------------------------------------
   def showCalibrationCurves(self):
     # Create calibration mean ΔR1 or ΔR2 plot
@@ -2429,16 +2432,13 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     # Show chart
     self.calibrationCurveChart.GetAxis(1).SetTitle('Depth (cm) - select region using right mouse button to be considered for calibration')
     self.calibrationCurveChart.GetAxis(0).SetTitle('Percent Depth Dose / ΔR1 or ΔR2')
-    self.calibrationCurveChart.SetShowLegend(True)
     self.calibrationCurveChart.SetTitle('PDD vs Calibration data')
+    self.calibrationCurveChart.SetShowLegend(True)
     self.calibrationCurveChartView.GetInteractor().Initialize()
-    self.calibrationCurveChartRenderWindow = self.calibrationCurveChartView.GetRenderWindow()
-    self.calibrationCurveChartRenderWindow.SetSize(800,550)
-    # To prevent window size from changing
-    #if not hasattr(self, "_calibrationCurveChartInitialized"):
-      #self._calibrationCurveChartInitialized = True
     self.calibrationCurveChartRenderWindow.SetWindowName('PDD vs Calibration data chart')
-    self.calibrationCurveChartRenderWindow.Start()
+    slicer.app.processEvents()
+    self.calibrationCurveChartRenderWindow.Render()
+    slicer.app.processEvents()
 
   #------------------------------------------------------------------------------
   def onAlignCalibrationCurves(self):
@@ -2649,6 +2649,11 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     self.deltaRVsDoseChart = vtk.vtkChartXY()
     self.deltaRVsDoseChartView.GetScene().AddItem(self.deltaRVsDoseChart)
 
+    renderWindow = self.deltaRVsDoseChartView.GetRenderWindow()
+    renderWindow.SetSize(800, 550)
+    renderWindow.SetMultiSamples(0)
+    self.deltaRVsDoseChartRenderWindow = renderWindow
+
     # Create ΔR1 or ΔR2 vs dose plot
     self.deltaRVsDoseDataTable = vtk.vtkTable()
     deltaRVsDoseNumberOfRows = self.logic.deltaRVsDoseFunction.shape[0]
@@ -2679,10 +2684,10 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     self.deltaRVsDoseChart.GetAxis(0).SetTitle('Dose (GY)')
     self.deltaRVsDoseChart.SetTitle('ΔR1 or ΔR2 vs Dose')
     self.deltaRVsDoseChartView.GetInteractor().Initialize()
-    self.deltaRVsDoseChartRenderWindow = self.deltaRVsDoseChartView.GetRenderWindow()
-    self.deltaRVsDoseChartRenderWindow.SetSize(800,550)
     self.deltaRVsDoseChartRenderWindow.SetWindowName('Delta R1 or Delta R2 vs Dose chart')
-    self.deltaRVsDoseChartRenderWindow.Start()
+    slicer.app.processEvents()
+    self.deltaRVsDoseChartRenderWindow.Render()
+    slicer.app.processEvents()
 
   #------------------------------------------------------------------------------
   def onRemoveSelectedPointsFromDeltaRVsDoseCurve(self):
@@ -2944,7 +2949,7 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
       self.gammaProgressDialog = qt.QProgressDialog(self.parent)
       self.gammaProgressDialog.setModal(True)
       self.gammaProgressDialog.setMinimumDuration(150)
-      self.gammaProgressDialog.labelText = "Computing gamma dose difference..."
+      self.gammaProgressDialog.labelText = "Computing gamma dose difference."
       self.gammaProgressDialog.show()
       slicer.app.processEvents()
 
@@ -3238,18 +3243,40 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
           self.showRegistrationResult(preScanNode, outputNode)
 
           # Create separate manual adjustment transform
-          self.manualTransformNode = slicer.mrmlScene.GetFirstNodeByName("PreToPostManualAdjust")
+          bounds = [0.0] * 6
+          outputNode.GetRASBounds(bounds)
+          center = ((bounds[0] + bounds[1]) / 2.0,
+                    (bounds[2] + bounds[3]) / 2.0,
+                    (bounds[4] + bounds[5]) / 2.0)
+
+          # Fixed pivot transform
+          pivotTransformNode = slicer.mrmlScene.GetFirstNodeByName("PreToPostManualAdjust")
+          if pivotTransformNode is None:
+              pivotTransformNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", "PreToPostManualAdjust")
+          pivotMatrix = vtk.vtkMatrix4x4()
+          pivotMatrix.Identity()
+          pivotMatrix.SetElement(0, 3, center[0])
+          pivotMatrix.SetElement(1, 3, center[1])
+          pivotMatrix.SetElement(2, 3, center[2])
+          pivotTransformNode.SetMatrixTransformToParent(pivotMatrix)
+
+          # Manual adjustment transform
+          self.manualTransformNode = slicer.mrmlScene.GetFirstNodeByName("PreToPostManualAdjustRotation")
           if self.manualTransformNode is None:
-              self.manualTransformNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", "PreToPostManualAdjust")
-          else:
-            matrix = vtk.vtkMatrix4x4()
-            self.manualTransformNode.GetMatrixTransformToParent(matrix)
-            matrix.Identity()
-            self.manualTransformNode.SetMatrixTransformToParent(matrix)
+              self.manualTransformNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", "PreToPostManualAdjustRotation")
+          matrix = vtk.vtkMatrix4x4()
+          matrix.Identity()
+          matrix.SetElement(0, 3, -center[0])
+          matrix.SetElement(1, 3, -center[1])
+          matrix.SetElement(2, 3, -center[2])
+          self.manualTransformNode.SetMatrixTransformToParent(matrix)
+          self.manualTransformNode.SetAndObserveTransformNodeID(pivotTransformNode.GetID())
           outputNode.SetAndObserveTransformNodeID(self.manualTransformNode.GetID())
           self.step1_2_1_1_translationSliders.setMRMLTransformNode(self.manualTransformNode)
-          self.step1_2_1_1_rotationSliders.setMRMLTransformNode(self.manualTransformNode)
+          self.step1_2_1_1_rotationSliders.setMRMLTransformNode(pivotTransformNode)
           self.step1_2_1_1_resampleButton.visible = False
+          self.manualTransformTouched = False
+          self.mainResampleDone = False
         else:
           qt.QMessageBox.critical(None, 'Error', 'Resampling failed')
       else:
@@ -3269,7 +3296,7 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     # Display registration result in 4-up view
     layoutManager = slicer.app.layoutManager()
     layoutManager.setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutFourUpView)
-    
+
     displayNode = registeredVolume.GetDisplayNode()
     if displayNode:
         colorNode = slicer.util.getNode('ColdToHotRainbow')
@@ -3284,44 +3311,65 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
         compositeNode.SetForegroundOpacity(0.5)
         sliceWidget.sliceLogic().FitSliceToAll()
 
+    slicer.app.processEvents()
+    for sliceViewName in ['Red', 'Yellow', 'Green']:
+      sliceWidget = layoutManager.sliceWidget(sliceViewName)
+      if sliceWidget:
+        sliceWidget.sliceLogic().FitSliceToAll()
+
   #------------------------------------------------------------------------------
   def onManualTransformChanged(self):
       # Show and enable resample button
       self.step1_2_1_1_resampleButton.visible = True
       self.step1_2_1_1_resampleButton.enabled = True
+      self.manualTransformTouched = True
+      self.mainResampleDone = False
 
   #------------------------------------------------------------------------------
   def onResampleMeasured(self):
-      if not hasattr(self, 'transformNode') or not hasattr(self, 'registeredPostNode'):
-        slicer.util.errorDisplay('Please run registration first')
-        return
-      
-      qt.QApplication.setOverrideCursor(qt.QCursor(qt.Qt.BusyCursor))
-      
-      resampleParameters = {
-        'inputVolume': self.registeredPostNode.GetID(),
-        'referenceVolume': (self.step1_2_1_1_r1PreSelector.currentNode()
-                            if self.step1_2_1_1_useGRECheckBox.isChecked()
-                            else self.step1_2_1_preScanSelector.currentNode()).GetID(),
-        'outputVolume': self.registeredPostNode.GetID(),
-        'pixelType': 'float',
-        'warpTransform': self.manualTransformNode.GetID(),
-        'interpolationMode': 'Linear'
-      }
+    if not hasattr(self, 'transformNode') or not hasattr(self, 'registeredPostNode'):
+      slicer.util.errorDisplay('Please run registration first')
+      return
 
-      slicer.cli.run(slicer.modules.brainsresample, None, resampleParameters, wait_for_completion=True)
-      self.registeredPostNode.HardenTransform()
-      
-      appLogic = slicer.app.applicationLogic()
-      selectionNode = appLogic.GetSelectionNode()
-      selectionNode.SetActiveVolumeID(self.registeredPostNode.GetID())
-      selectionNode.SetSecondaryVolumeID((self.step1_2_1_1_r1PreSelector.currentNode()
-                                          if self.step1_2_1_1_useGRECheckBox.isChecked()
-                                          else self.step1_2_1_preScanSelector.currentNode()).GetID())
-      appLogic.PropagateVolumeSelection()
-      
-      qt.QApplication.restoreOverrideCursor()
-      self.step1_2_1_1_resampleButton.enabled = False
+    referenceNode = self.step1_2_1_preScanSelector.currentNode()
+    if referenceNode is None:
+        qt.QMessageBox.warning(None, 'Warning', 'No reference volume selected.')
+        return
+    
+    qt.QApplication.setOverrideCursor(qt.QCursor(qt.Qt.BusyCursor))
+    
+    progressDialog = qt.QProgressDialog("Resampling volume.", "OK", 0, 0)
+    progressDialog.setModal(True)
+    progressDialog.setMinimumDuration(0)
+    progressDialog.show()
+    slicer.app.processEvents()
+    
+    try:
+        self.registeredPostNode.HardenTransform()
+
+        resampleParameters = {
+            'inputVolume': self.registeredPostNode.GetID(),
+            'referenceVolume': referenceNode.GetID(),
+            'outputVolume': self.registeredPostNode.GetID(),
+            'pixelType': 'float',
+            'interpolationMode': 'Linear'
+        }
+        slicer.cli.run(slicer.modules.brainsresample, None, resampleParameters, wait_for_completion=True)
+
+        appLogic = slicer.app.applicationLogic()
+        selectionNode = appLogic.GetSelectionNode()
+        selectionNode.SetActiveVolumeID(self.registeredPostNode.GetID())
+        selectionNode.SetSecondaryVolumeID(referenceNode.GetID())
+        appLogic.PropagateVolumeSelection()
+        progressDialog.close()
+        qt.QApplication.restoreOverrideCursor()
+        self.step1_2_1_1_resampleButton.enabled = False
+        self.mainResampleDone = True
+    
+    except Exception as e:
+        progressDialog.close()
+        qt.QApplication.restoreOverrideCursor()
+        qt.QMessageBox.critical(None, 'Error', f'Resampling failed: {str(e)}')
 
   #------------------------------------------------------------------------------
   def onUseGREToggled(self, checked):
@@ -3341,8 +3389,12 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
       qt.QMessageBox.warning(None, 'Warning', 'No registration transform found. Please run registration first.')
       return
 
+    if getattr(self, 'manualTransformTouched', False) and not getattr(self, 'mainResampleDone', False):
+      qt.QMessageBox.warning(None, 'Warning', 'You adjusted the manual transform - please click "Resample" first so it can be carried over to the R1 maps.')
+      return
+
     qt.QApplication.setOverrideCursor(qt.QCursor(qt.Qt.BusyCursor))
-    progressDialog = qt.QProgressDialog("Applying transform to R1 maps...", "OK", 0, 0)
+    progressDialog = qt.QProgressDialog("Applying transform to R1 maps.", "OK", 0, 0)
     progressDialog.setModal(True)
     progressDialog.setMinimumDuration(0)
     progressDialog.show()
@@ -3369,19 +3421,30 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
       qt.QApplication.restoreOverrideCursor()
 
       if cliNode.GetStatus() & cliNode.Completed:
+        if getattr(self, 'manualTransformTouched', False):
+          # Carry over the manual adjustment transform
+          manualWorldMatrix = vtk.vtkMatrix4x4()
+          self.manualTransformNode.GetMatrixTransformToWorld(manualWorldMatrix)
+
+          r1ManualAdjustNode = slicer.mrmlScene.GetFirstNodeByName("R1ManualAdjustApplied")
+          if r1ManualAdjustNode is None:
+              r1ManualAdjustNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", "R1ManualAdjustApplied")
+          r1ManualAdjustNode.SetMatrixTransformToParent(manualWorldMatrix)
+
+          resampleParameters2 = {
+            'inputVolume': outputNode.GetID(),
+            'referenceVolume': r1PreNode.GetID(),
+            'outputVolume': outputNode.GetID(),
+            'pixelType': 'float',
+            'warpTransform': r1ManualAdjustNode.GetID(),
+            'interpolationMode': 'Linear',
+          }
+          cliNode2 = slicer.cli.run(slicer.modules.brainsresample, None, resampleParameters2, wait_for_completion=True)
+          if not (cliNode2.GetStatus() & cliNode2.Completed):
+            qt.QMessageBox.critical(None, 'Error', 'Applying manual adjustment to R1 maps failed')
+            return
+
         self.registeredPostNode = outputNode
-        self.manualTransformNode = slicer.mrmlScene.GetFirstNodeByName("PreToPostManualAdjust")
-        if self.manualTransformNode is None:
-            self.manualTransformNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", "PreToPostManualAdjust")
-        else:
-          matrix = vtk.vtkMatrix4x4()
-          self.manualTransformNode.GetMatrixTransformToParent(matrix)
-          matrix.Identity()
-          self.manualTransformNode.SetMatrixTransformToParent(matrix)
-        outputNode.SetAndObserveTransformNodeID(self.manualTransformNode.GetID())
-        self.step1_2_1_1_translationSliders.setMRMLTransformNode(self.manualTransformNode)
-        self.step1_2_1_1_rotationSliders.setMRMLTransformNode(self.manualTransformNode)
-        self.step1_2_1_1_resampleButton.visible = False
         self.showRegistrationResult(r1PreNode, outputNode)
         self.step1_2_1_1_denoisingInputSelector.setCurrentNode(r1PreNode)
       else:
@@ -3390,7 +3453,7 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
       progressDialog.close()
       qt.QApplication.restoreOverrideCursor()
       qt.QMessageBox.critical(None, 'Error', f'Failed to apply transform: {str(e)}')
-  
+
   #------------------------------------------------------------------------------
   def onFilterTypeChanged(self, index):
       filterType = self.step1_2_1_1_filterTypeComboBox.currentText
@@ -3497,8 +3560,6 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
       return
     
     try:
-      # Harden any pending transform on the registered post node before subtraction,
-      # otherwise the CLI operates on raw untransformed voxel data
       if self.registeredPostNode.GetTransformNodeID():
         self.registeredPostNode.HardenTransform()
 
@@ -3670,19 +3731,41 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
           # Show registere result
           self.showRegistrationResult(preScanNode, outputNode)
 
-          # Create separate manual adjustment rasnform
-          self.calibrationManualTransformNode = slicer.mrmlScene.GetFirstNodeByName("CalibrationPreToPostManualAdjust")
+          # Create separate manual adjustment transform
+          bounds = [0.0] * 6
+          outputNode.GetRASBounds(bounds)
+          center = ((bounds[0] + bounds[1]) / 2.0,
+                    (bounds[2] + bounds[3]) / 2.0,
+                    (bounds[4] + bounds[5]) / 2.0)
+
+          # Fixed pivot transform
+          pivotTransformNode = slicer.mrmlScene.GetFirstNodeByName("CalibrationPreToPostManualAdjust")
+          if pivotTransformNode is None:
+              pivotTransformNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", "CalibrationPreToPostManualAdjust")
+          pivotMatrix = vtk.vtkMatrix4x4()
+          pivotMatrix.Identity()
+          pivotMatrix.SetElement(0, 3, center[0])
+          pivotMatrix.SetElement(1, 3, center[1])
+          pivotMatrix.SetElement(2, 3, center[2])
+          pivotTransformNode.SetMatrixTransformToParent(pivotMatrix)
+
+          # Manual adjustment transform
+          self.calibrationManualTransformNode = slicer.mrmlScene.GetFirstNodeByName("CalibrationPreToPostManualAdjustRotation")
           if self.calibrationManualTransformNode is None:
-              self.calibrationManualTransformNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", "CalibrationPreToPostManualAdjust")
-          else:
-              matrix = vtk.vtkMatrix4x4()
-              self.calibrationManualTransformNode.GetMatrixTransformToParent(matrix)
-              matrix.Identity()
-              self.calibrationManualTransformNode.SetMatrixTransformToParent(matrix)
+              self.calibrationManualTransformNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", "CalibrationPreToPostManualAdjustRotation")
+          matrix = vtk.vtkMatrix4x4()
+          matrix.Identity()
+          matrix.SetElement(0, 3, -center[0])
+          matrix.SetElement(1, 3, -center[1])
+          matrix.SetElement(2, 3, -center[2])
+          self.calibrationManualTransformNode.SetMatrixTransformToParent(matrix)
+          self.calibrationManualTransformNode.SetAndObserveTransformNodeID(pivotTransformNode.GetID())
           outputNode.SetAndObserveTransformNodeID(self.calibrationManualTransformNode.GetID())
           self.step1_2_2_1_translationSliders.setMRMLTransformNode(self.calibrationManualTransformNode)
-          self.step1_2_2_1_rotationSliders.setMRMLTransformNode(self.calibrationManualTransformNode)
+          self.step1_2_2_1_rotationSliders.setMRMLTransformNode(pivotTransformNode)
           self.step1_2_2_1_resampleButton.visible = False
+          self.calibrationManualTransformTouched = False
+          self.calibrationMainResampleDone = False
         else:
           qt.QMessageBox.critical(None, 'Error', 'Resampling failed')
       else:
@@ -3702,39 +3785,56 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     # Show and enable resample button
     self.step1_2_2_1_resampleButton.visible = True
     self.step1_2_2_1_resampleButton.enabled = True
+    self.calibrationManualTransformTouched = True
+    self.calibrationMainResampleDone = False
 
   #------------------------------------------------------------------------------
   def onResampleCalibration(self):
-      if not hasattr(self, 'calibrationTransformNode') or not hasattr(self, 'calibrationRegisteredPostNode'):
-          slicer.util.errorDisplay('Please run calibration registration first')
-          return
+    if not hasattr(self, 'calibrationTransformNode') or not hasattr(self, 'calibrationRegisteredPostNode'):
+      slicer.util.errorDisplay('Please run calibration registration first')
+      return
 
-      qt.QApplication.setOverrideCursor(qt.QCursor(qt.Qt.BusyCursor))
+    referenceNode = (self.step1_2_2_1_r1PreSelector.currentNode()
+                      if self.step1_2_2_1_useGRECheckBox.isChecked()
+                      else self.step1_2_2_preScanSelector.currentNode())
+    if referenceNode is None:
+        qt.QMessageBox.warning(None, 'Warning', 'No reference volume selected.')
+        return
+    
+    qt.QApplication.setOverrideCursor(qt.QCursor(qt.Qt.BusyCursor))
+    
+    progressDialog = qt.QProgressDialog("Resampling volume.", "OK", 0, 0)
+    progressDialog.setModal(True)
+    progressDialog.setMinimumDuration(0)
+    progressDialog.show()
+    slicer.app.processEvents()
+    
+    try:
+        self.calibrationRegisteredPostNode.HardenTransform()
 
-      resampleParameters = {
-          'inputVolume': self.calibrationRegisteredPostNode.GetID(),
-          'referenceVolume': (self.step1_2_2_1_r1PreSelector.currentNode()
-                              if self.step1_2_2_1_useGRECheckBox.isChecked()
-                              else self.step1_2_2_preScanSelector.currentNode()).GetID(),
-          'outputVolume': self.calibrationRegisteredPostNode.GetID(),
-          'pixelType': 'float',
-          'warpTransform': self.calibrationManualTransformNode.GetID(),
-          'interpolationMode': 'Linear',
-      }
+        resampleParameters = {
+            'inputVolume': self.calibrationRegisteredPostNode.GetID(),
+            'referenceVolume': referenceNode.GetID(),
+            'outputVolume': self.calibrationRegisteredPostNode.GetID(),
+            'pixelType': 'float',
+            'interpolationMode': 'Linear'
+        }
+        slicer.cli.run(slicer.modules.brainsresample, None, resampleParameters, wait_for_completion=True)
 
-      slicer.cli.run(slicer.modules.brainsresample, None, resampleParameters, wait_for_completion=True)
-      self.calibrationRegisteredPostNode.HardenTransform()
+        appLogic = slicer.app.applicationLogic()
+        selectionNode = appLogic.GetSelectionNode()
+        selectionNode.SetActiveVolumeID(self.calibrationRegisteredPostNode.GetID())
+        selectionNode.SetSecondaryVolumeID(referenceNode.GetID())
+        appLogic.PropagateVolumeSelection()
+        progressDialog.close()
+        qt.QApplication.restoreOverrideCursor()
+        self.step1_2_2_1_resampleButton.enabled = False
+        self.calibrationMainResampleDone = True
 
-      appLogic = slicer.app.applicationLogic()
-      selectionNode = appLogic.GetSelectionNode()
-      selectionNode.SetActiveVolumeID(self.calibrationRegisteredPostNode.GetID())
-      selectionNode.SetSecondaryVolumeID((self.step1_2_2_1_r1PreSelector.currentNode()
-                                          if self.step1_2_2_1_useGRECheckBox.isChecked()
-                                          else self.step1_2_2_preScanSelector.currentNode()).GetID())
-      appLogic.PropagateVolumeSelection()
-
-      qt.QApplication.restoreOverrideCursor()
-      self.step1_2_2_1_resampleButton.enabled = False
+    except Exception as e:
+        progressDialog.close()
+        qt.QApplication.restoreOverrideCursor()
+        qt.QMessageBox.critical(None, 'Error', f'Resampling failed: {str(e)}')
 
   #------------------------------------------------------------------------------
   def onCalibrationUseGREToggled(self, checked):
@@ -3754,8 +3854,12 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
       qt.QMessageBox.warning(None, 'Warning', 'No registration transform found. Please run calibration registration first.')
       return
 
+    if getattr(self, 'calibrationManualTransformTouched', False) and not getattr(self, 'calibrationMainResampleDone', False):
+      qt.QMessageBox.warning(None, 'Warning', 'You adjusted the manual transform - please click "Resample" first so it can be carried over to the R1 maps.')
+      return
+
     qt.QApplication.setOverrideCursor(qt.QCursor(qt.Qt.BusyCursor))
-    progressDialog = qt.QProgressDialog("Applying transform to R1 maps...", "OK", 0, 0)
+    progressDialog = qt.QProgressDialog("Applying transform to R1 maps.", "OK", 0, 0)
     progressDialog.setModal(True)
     progressDialog.setMinimumDuration(0)
     progressDialog.show()
@@ -3782,19 +3886,29 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
       qt.QApplication.restoreOverrideCursor()
 
       if cliNode.GetStatus() & cliNode.Completed:
+        if getattr(self, 'calibrationManualTransformTouched', False):
+          manualWorldMatrix = vtk.vtkMatrix4x4()
+          self.calibrationManualTransformNode.GetMatrixTransformToWorld(manualWorldMatrix)
+
+          r1ManualAdjustNode = slicer.mrmlScene.GetFirstNodeByName("CalibrationR1ManualAdjustApplied")
+          if r1ManualAdjustNode is None:
+              r1ManualAdjustNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", "CalibrationR1ManualAdjustApplied")
+          r1ManualAdjustNode.SetMatrixTransformToParent(manualWorldMatrix)
+
+          resampleParameters2 = {
+            'inputVolume': outputNode.GetID(),
+            'referenceVolume': r1PreNode.GetID(),
+            'outputVolume': outputNode.GetID(),
+            'pixelType': 'float',
+            'warpTransform': r1ManualAdjustNode.GetID(),
+            'interpolationMode': 'Linear',
+          }
+          cliNode2 = slicer.cli.run(slicer.modules.brainsresample, None, resampleParameters2, wait_for_completion=True)
+          if not (cliNode2.GetStatus() & cliNode2.Completed):
+            qt.QMessageBox.critical(None, 'Error', 'Applying manual adjustment to R1 maps failed')
+            return
+
         self.calibrationRegisteredPostNode = outputNode
-        self.calibrationManualTransformNode = slicer.mrmlScene.GetFirstNodeByName("CalibrationPreToPostManualAdjust")
-        if self.calibrationManualTransformNode is None:
-            self.calibrationManualTransformNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", "CalibrationPreToPostManualAdjust")
-        else:
-            matrix = vtk.vtkMatrix4x4()
-            self.calibrationManualTransformNode.GetMatrixTransformToParent(matrix)
-            matrix.Identity()
-            self.calibrationManualTransformNode.SetMatrixTransformToParent(matrix)
-        outputNode.SetAndObserveTransformNodeID(self.calibrationManualTransformNode.GetID())
-        self.step1_2_2_1_translationSliders.setMRMLTransformNode(self.calibrationManualTransformNode)
-        self.step1_2_2_1_rotationSliders.setMRMLTransformNode(self.calibrationManualTransformNode)
-        self.step1_2_2_1_resampleButton.visible = False
         self.showRegistrationResult(r1PreNode, outputNode)
         self.step1_2_2_1_denoisingInputSelector.setCurrentNode(r1PreNode)
       else:
@@ -3893,8 +4007,6 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
       return
     
     try:
-      # Harden any pending transform on the registered post node before subtraction,
-      # otherwise the CLI operates on raw untransformed voxel data
       if self.calibrationRegisteredPostNode.GetTransformNodeID():
         self.calibrationRegisteredPostNode.HardenTransform()
 
