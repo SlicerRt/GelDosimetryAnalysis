@@ -9,6 +9,7 @@ import DataProbeLib
 import slicer.util
 from DICOMLib import DICOMUtils
 from slicer.util import VTKObservationMixin
+import LineProfile
 
 #
 # Gel dosimetry analysis slicelet
@@ -169,7 +170,8 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     self.sliceAnnotations.updateSliceViewFromGUI()
 
     # Create line profile logic
-    self.lineProfileLogic = GelDosimetryAnalysisLogic.LineProfileLogic()
+    self.lineProfileLogic = {}          
+    self.lineProfilePlotChartNode = None  
 
     # Set up step panels
     self.setup_Step0_LayoutSelection()
@@ -1761,7 +1763,7 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
 
     # Input ruler selector
     self.stepT1_inputRulerSelector = slicer.qMRMLNodeComboBox()
-    self.stepT1_inputRulerSelector.nodeTypes = ["vtkMRMLMarkupsLineNode", "vtkMRMLAnnotationRulerNode"]
+    self.stepT1_inputRulerSelector.nodeTypes = ["vtkMRMLMarkupsLineNode"]
     self.stepT1_inputRulerSelector.selectNodeUponCreation = True
     self.stepT1_inputRulerSelector.addEnabled = True
     self.stepT1_inputRulerSelector.removeEnabled = True
@@ -3059,71 +3061,136 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
 
   #------------------------------------------------------------------------------
   def onCreateLineProfileButton(self):
-    # Create table nodes for the results
-    if not hasattr(self, 'lineProfileTableNode'):
-      self.lineProfileTableNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLTableNode")
+      # Create table nodes for the results
+      if not hasattr(self, 'lineProfileTableNode'):
+          self.lineProfileTableNode = {}
 
-    # Set up line profile logic
-    self.lineProfileLogic.outputPlotSeriesNodes = {}
-    self.lineProfileLogic.outputTableNode = self.lineProfileTableNode
-    self.lineProfileLogic.inputRulerNode = self.stepT1_inputRulerSelector.currentNode()
-    self.lineProfileLogic.enableAutoUpdate(True)
+      # Grab input line node
+      inputLineNode = self.stepT1_inputRulerSelector.currentNode()
+      lineResolutionMm = self.stepT1_lineResolutionMmSliderWidget.value
+      rulerLengthMm = slicer.vtkMRMLMarkupsCurveNode.GetCurveLength(inputLineNode.GetCurvePointsWorld(), inputLineNode.IsA('vtkMRMLClosedCurveNode'))
+      lineResolution = max(2, int((rulerLengthMm / lineResolutionMm) + 0.5))
 
-    rulerLengthMm = self.lineProfileLogic.computeRulerLength(self.lineProfileLogic.inputRulerNode)
-    lineResolutionMm = float(self.stepT1_lineResolutionMmSliderWidget.value)
-    self.lineProfileLogic.lineResolution = int( (rulerLengthMm / lineResolutionMm) + 0.5 )
+      # Generate one plot chart containing all three series
+      if not self.lineProfilePlotChartNode:
+          self.lineProfilePlotChartNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLPlotChartNode")
+          self.lineProfilePlotChartNode.SetXAxisTitle("Distance (mm)")
+          self.lineProfilePlotChartNode.SetYAxisTitle("Intensity")
 
-    # Get number of samples based on selected sampling density
-    self.lineProfileLogic.inputVolumeNodes = []
-    if self.planDoseVolumeNode:
-      self.lineProfileLogic.inputVolumeNodes.append(self.planDoseVolumeNode)
-      if not hasattr(self, 'planDosePlotSeriesNode'):
-        self.planDosePlotSeriesNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLPlotSeriesNode")
-      self.lineProfileLogic.outputPlotSeriesNodes[self.planDoseVolumeNode.GetID()] = self.planDosePlotSeriesNode
-    if self.calibratedMeasuredVolumeNode:
-      self.lineProfileLogic.inputVolumeNodes.append(self.calibratedMeasuredVolumeNode)
-      if not hasattr(self, 'calibratedMeasuredPlotSeriesNode'):
-        self.calibratedMeasuredPlotSeriesNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLPlotSeriesNode")
-      self.lineProfileLogic.outputPlotSeriesNodes[self.calibratedMeasuredVolumeNode.GetID()] = self.calibratedMeasuredPlotSeriesNode
-    if self.gammaVolumeNode:
-      self.lineProfileLogic.inputVolumeNodes.append(self.gammaVolumeNode)
-      if not hasattr(self, 'gammaPlotSeriesNode'):
-        self.gammaPlotSeriesNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLPlotSeriesNode")
-      self.lineProfileLogic.outputPlotSeriesNodes[self.gammaVolumeNode.GetID()] = self.gammaPlotSeriesNode
+      # Plan dose
+      if self.planDoseVolumeNode:
+          if not hasattr(self, 'planDosePlotSeriesNode'):
+              self.planDosePlotSeriesNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLPlotSeriesNode")
+          if 'planDose' not in self.lineProfileLogic:
+              logic = LineProfile.LineProfileLogic()
+              logic.isSingletonParameterNode = False
+              self.lineProfileLogic['planDose'] = logic
+          if 'planDose' not in self.lineProfileTableNode:
+              self.lineProfileTableNode['planDose'] = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLTableNode")
+              self.lineProfileTableNode['planDose'].SetName("Planned Dose")
+          planDoseLogic = self.lineProfileLogic['planDose']
+          pn = planDoseLogic.getParameterNode()
 
-    # Line profile plot
-    self.lineProfileLogic.update()
-    if getattr(self, 'planDosePlotSeriesNode', None):
-        self.planDosePlotSeriesNode.SetName("Planned Dose")
-    if getattr(self, 'calibratedMeasuredPlotSeriesNode', None):
-        self.calibratedMeasuredPlotSeriesNode.SetName("Calibrated Measured Dose")
-    if getattr(self, 'gammaPlotSeriesNode', None):
-        self.gammaPlotSeriesNode.SetName("Gamma Volume")
-    
-    pcn = self.lineProfileLogic.plotChartNode
-    if pcn:
-      if hasattr(pcn, "SetShowLegend"):
-        pcn.SetShowLegend(True)
-      elif hasattr(pcn, "SetLegendVisibility"):
-        pcn.SetLegendVisibility(True)
+          # Assign nodes
+          pn.inputVolume = self.planDoseVolumeNode
+          pn.inputLine = inputLineNode
+          pn.outputTable = self.lineProfileTableNode['planDose']
+          pn.outputPlotSeries = self.planDosePlotSeriesNode
+          pn.lineResolution = lineResolution
 
-    # Build exportable [Distance(mm), Value] rows from the table
-    table = self.lineProfileTableNode.GetTable()
-    if not table or table.GetNumberOfRows() == 0:
-        self.lineProfileData = None
-        return
-    n = table.GetNumberOfRows()
-    self.lineProfileData = [[table.GetValue(i, 0), table.GetValue(i, 1)] for i in range(n)]
+          # Update this profile in plot and table
+          planDoseLogic.update()
+          self.planDosePlotSeriesNode.SetName("Planned Dose")
+          self.planDosePlotSeriesNode.SetColor(0.121, 0.467, 0.706)
+
+          if self.planDosePlotSeriesNode.GetID() not in [self.lineProfilePlotChartNode.GetNthPlotSeriesNodeID(i) for i in range(self.lineProfilePlotChartNode.GetNumberOfPlotSeriesNodes())]:
+              self.lineProfilePlotChartNode.AddAndObservePlotSeriesNodeID(self.planDosePlotSeriesNode.GetID())
+
+      # Calibrated measured gel volume
+      if self.calibratedMeasuredVolumeNode:
+          if not hasattr(self, 'calibratedMeasuredPlotSeriesNode'):
+              self.calibratedMeasuredPlotSeriesNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLPlotSeriesNode")
+          if 'calibratedMeasured' not in self.lineProfileLogic:
+              logic = LineProfile.LineProfileLogic()
+              logic.isSingletonParameterNode = False
+              self.lineProfileLogic['calibratedMeasured'] = logic
+          if 'calibratedMeasured' not in self.lineProfileTableNode:
+              self.lineProfileTableNode['calibratedMeasured'] = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLTableNode")
+              self.lineProfileTableNode['calibratedMeasured'].SetName("Calibrated Measured Dose Line Profile")
+          calibratedMeasuredLogic = self.lineProfileLogic['calibratedMeasured']
+          pn = calibratedMeasuredLogic.getParameterNode()
+
+          # Assign nodes
+          pn.inputVolume = self.calibratedMeasuredVolumeNode
+          pn.inputLine = inputLineNode
+          pn.outputTable = self.lineProfileTableNode['calibratedMeasured']
+          pn.outputPlotSeries = self.calibratedMeasuredPlotSeriesNode
+          pn.lineResolution = lineResolution
+
+          # Update this profile in plot and table
+          calibratedMeasuredLogic.update()
+          self.calibratedMeasuredPlotSeriesNode.SetName("Calibrated Measured Dose")
+          self.calibratedMeasuredPlotSeriesNode.SetColor(1.0, 0.498, 0.055)
+
+          if self.calibratedMeasuredPlotSeriesNode.GetID() not in [self.lineProfilePlotChartNode.GetNthPlotSeriesNodeID(i) for i in range(self.lineProfilePlotChartNode.GetNumberOfPlotSeriesNodes())]:
+              self.lineProfilePlotChartNode.AddAndObservePlotSeriesNodeID(self.calibratedMeasuredPlotSeriesNode.GetID())
+
+      # Gamma volume
+      if self.gammaVolumeNode:
+          if not hasattr(self, 'gammaPlotSeriesNode'):
+              self.gammaPlotSeriesNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLPlotSeriesNode")
+          if 'gamma' not in self.lineProfileLogic:
+              logic = LineProfile.LineProfileLogic()
+              logic.isSingletonParameterNode = False
+              self.lineProfileLogic['gamma'] = logic
+          if 'gamma' not in self.lineProfileTableNode:
+              self.lineProfileTableNode['gamma'] = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLTableNode")
+              self.lineProfileTableNode['gamma'].SetName("Gamma Line Profile")
+          gammaLogic = self.lineProfileLogic['gamma']
+          pn = gammaLogic.getParameterNode()
+
+          # Assign nodes
+          pn.inputVolume = self.gammaVolumeNode
+          pn.inputLine = inputLineNode
+          pn.outputTable = self.lineProfileTableNode['gamma']
+          pn.outputPlotSeries = self.gammaPlotSeriesNode
+          pn.lineResolution = lineResolution
+
+          # Update this profile in plot and table
+          gammaLogic.update()
+          self.gammaPlotSeriesNode.SetName("Gamma Volume")
+          self.gammaPlotSeriesNode.SetColor(0.173, 0.627, 0.173)
+
+          if self.gammaPlotSeriesNode.GetID() not in [self.lineProfilePlotChartNode.GetNthPlotSeriesNodeID(i) for i in range(self.lineProfilePlotChartNode.GetNumberOfPlotSeriesNodes())]:
+              self.lineProfilePlotChartNode.AddAndObservePlotSeriesNodeID(self.gammaPlotSeriesNode.GetID())
+
+      # Show plot
+      slicer.modules.plots.logic().ShowChartInLayout(self.lineProfilePlotChartNode)
+      plotWidget = slicer.app.layoutManager().plotWidget(0)
+      if plotWidget:
+          plotWidget.plotView().fitToContent()
+      self.lineProfilePlotChartNode.SetLegendVisibility(True)
+
+      # Build exportable [Distance (mm), Value] rows from the table
+      if 'planDose' in self.lineProfileTableNode:
+          table = self.lineProfileTableNode['planDose'].GetTable()
+          if not table or table.GetNumberOfRows() == 0:
+              self.lineProfileData = None
+          else:
+              numberOfRows = table.GetNumberOfRows()
+              self.lineProfileData = [[table.GetValue(rowIndex, 0), table.GetValue(rowIndex, 1)] for rowIndex in range(numberOfRows)]
+      else:
+          self.lineProfileData = None
 
   #------------------------------------------------------------------------------
   def onLegendVisibilityToggled(self, on):
-    if self.lineProfileLogic.plotChartNode is None:
+    if self.lineProfilePlotChartNode is None:
       message = 'Need to create line profile first'
       logging.error(message)
       qt.QMessageBox.critical(None, 'Error', message)
       return
 
-    self.lineProfileLogic.plotChartNode.SetLegendVisibility(on)
+    self.lineProfilePlotChartNode.SetLegendVisibility(on)
 
   #------------------------------------------------------------------------------
   def onSelectLineProfileParameters(self):
@@ -3132,7 +3199,12 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
   #------------------------------------------------------------------------------
   def onExportLineProfiles(self):
     if hasattr(self, "lineProfileData") and self.lineProfileData is not None:
-      self.logic.exportLineProfileToCSV(self.lineProfileData)
+      result = self.logic.exportLineProfileToCSV(self.lineProfileData)
+      if result and result.startswith("File saved:"):
+        exportedPath = result.split("File saved:\n")[-1]
+        qt.QMessageBox.information(None, "Line Profile Export", f"Line profile exported:\n{exportedPath}")
+      else:
+        qt.QMessageBox.warning(None, "Line Profile Export", result or "Export failed: no data")
     else:
       slicer.util.delayDisplay("No line profile available to export.")
 
@@ -4065,9 +4137,9 @@ class GelDosimetryAnalysis(ScriptedLoadableModule):
 
   def __init__(self, parent):
     ScriptedLoadableModule.__init__(self, parent)
-    parent.title = "Gel Dosimetry Analysis"
+    parent.title = "MR Gel Dosimetry Analysis"
     parent.categories = ["Slicelets"]
-    parent.dependencies = ["GelDosimetryAnalysisAlgo", "DicomRtImportExport", "VffFileReader", "DoseComparison", "BRAINSFit", "BRAINSResample", "Markups", "DataProbe"]
+    parent.dependencies = ["DicomRtImportExport", "VffFileReader", "DoseComparison", "BRAINSFit", "BRAINSResample", "Markups", "DataProbe","LineProfile"]
     parent.contributors = ["Csaba Pinter (Queen's University), Mattea Welch (Queen's University), Jennifer Andrea (Queen's University), Kevin Alexander (Kingston General Hospital)"] # replace with "Firstname Lastname (Org)"
     parent.helpText = "Slicelet for gel dosimetry analysis"
     parent.acknowledgementText = """
