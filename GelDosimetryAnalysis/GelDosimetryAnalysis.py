@@ -65,12 +65,12 @@ class GelDosimetryAnalysisSlicelet(VTKObservationMixin):
     self.parent.setLayout(qt.QHBoxLayout())
 
     self.layout = self.parent.layout()
-    self.layout.setMargin(0)
+    self.layout.setContentsMargins(0, 0, 0, 0)
     self.layout.setSpacing(0)
 
     self.sliceletPanel = qt.QFrame(self.parent)
     self.sliceletPanelLayout = qt.QVBoxLayout(self.sliceletPanel)
-    self.sliceletPanelLayout.setMargin(4)
+    self.sliceletPanelLayout.setContentsMargins(4, 4, 4, 4)
     self.sliceletPanelLayout.setSpacing(0)
     self.layout.addWidget(self.sliceletPanel,1)
 
